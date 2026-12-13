@@ -1,57 +1,65 @@
 const contentDiv = document.getElementById('content');
 const themeToggle = document.getElementById('theme-toggle');
 
-// Theme Toggle Logic
-const currentTheme = localStorage.getItem('theme') || 'light';
-if (currentTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+// The Garden uses the same saved theme and light default.
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+}
+
+window.addEventListener('pageshow', () => applyTheme(localStorage.getItem('theme') || 'light'));
+applyTheme(localStorage.getItem('theme') || 'light');
 
 themeToggle.addEventListener('click', () => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    if (isDark) {
-        document.documentElement.setAttribute('data-theme', 'light');
-        localStorage.setItem('theme', 'light');
-    } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        localStorage.setItem('theme', 'dark');
-    }
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', theme);
+    applyTheme(theme);
 });
 
-// Update Copyright Year
 document.getElementById('year').textContent = new Date().getFullYear();
+document.querySelector('.skip-link').addEventListener('click', event => {
+    event.preventDefault();
+    contentDiv.focus();
+    contentDiv.scrollIntoView();
+});
 
-// Routing Logic
-window.addEventListener('hashchange', router);
-window.addEventListener('load', router);
+window.addEventListener('hashchange', () => router(true));
 
-function router() {
-    let hash = window.location.hash || '#home';
+async function router(moveFocus) {
+    const hash = window.location.hash || '#home';
+    const page = hash.split('/')[0];
+    const previousFocus = document.activeElement;
 
-    // Close any open dropdowns by removing focus
-    if (document.activeElement) {
-        document.activeElement.blur();
-    }
-
-    // Update active nav link
     document.querySelectorAll('.nav-links a').forEach(link => {
-        link.classList.toggle('active', link.getAttribute('href') === hash.split('/')[0]);
+        const isCurrent = link.getAttribute('href') === page;
+        link.classList.toggle('active', isCurrent);
+        if (isCurrent) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
     });
 
+    window.scrollTo(0, 0);
     if (hash === '#home') renderHome();
-    else if (hash === '#about') renderAbout();
-    else if (hash === '#projects') renderProjects();
-
-    else if (hash === '#sidequests') renderSideQuests();
-    else if (hash.startsWith('#post/')) renderPost(hash.replace('#post/', ''));
+    else if (hash === '#about') await renderAbout();
+    else if (hash === '#favorites') renderFavorites();
+    else if (hash === '#projects') await renderProjects();
+    else if (page === '#sidequests') await renderSideQuests(hash);
+    else if (hash.startsWith('#post/')) await renderPost(hash.slice(6));
     else renderNotFound();
 
-    // Scroll to top on navigation
-    window.scrollTo(0, 0);
+    if ((window.location.hash || '#home') !== hash) return;
+    const heading = contentDiv.querySelector('h1');
+    if (heading) document.title = page === '#home' ? 'Robert Wong-Sing' : `${heading.textContent} | Robert Wong-Sing`;
+    if (moveFocus && [previousFocus, document.body].includes(document.activeElement)) {
+        const target = heading || contentDiv;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+    }
 }
 
 // Data Fetching Utility
-async function fetchJSON(path) {
+async function fetchJSON(path, options) {
     try {
-        const response = await fetch(path);
+        const response = await fetch(path, options);
         if (!response.ok) throw new Error(`Could not load ${path}`);
         return await response.json();
     } catch (err) {
@@ -115,7 +123,7 @@ function renderHome() {
             <p class="subtitle">I'm a <span id="typewriter"></span><span class="blinking-cursor">|</span></p>
             <div style="margin-top: 2rem;">
                 <a href="#about" style="text-decoration: underline; margin-right: 1.5rem;">More about me &rarr;</a>
-                <a href="#projects" style="text-decoration: underline;">View projects &rarr;</a>
+                <a href="#favorites" style="text-decoration: underline;">View favorites &rarr;</a>
             </div>
         </div>
     `;
@@ -124,12 +132,100 @@ function renderHome() {
     typeWriterEffect(currentInstance);
 }
 
+function renderFavorites() {
+    contentDiv.innerHTML = `
+        <section class="public-ratings" aria-labelledby="public-ratings-title">
+            <h1 id="public-ratings-title">Favorites</h1>
+            <div class="favorites-filter">
+                <label for="favorites-type">My top 5 favorite</label>
+                <span class="favorites-select">
+                    <select id="favorites-type" aria-controls="favorites-list">
+                        <option value="">things</option>
+                        <option value="song">songs</option>
+                        <option value="album">albums</option>
+                        <option value="food">foods</option>
+                        <option value="movie">movies</option>
+                    </select>
+                </span>
+            </div>
+            <p id="favorites-status" class="favorites-status" role="status"></p>
+            <ol class="public-ratings-list" id="favorites-list" hidden></ol>
+            <p><a href="https://rate-the-world.vercel.app/profiles/robert">View my full Rate the World profile</a></p>
+        </section>
+    `;
+
+    const section = contentDiv.querySelector('.public-ratings');
+    const picker = section.querySelector('select');
+    let request;
+
+    const updateRatings = () => {
+        request?.abort();
+        request = new AbortController();
+        loadPublicRatings(section, picker.value, request.signal);
+    };
+
+    picker.addEventListener('change', updateRatings);
+    updateRatings();
+}
+
+async function loadPublicRatings(section, type, signal) {
+    const status = section.querySelector('[role="status"]');
+    const list = section.querySelector('ol');
+    const limit = 5;
+    const url = new URL('https://rate-the-world.vercel.app/api/public/profiles/robert');
+    url.searchParams.set('limit', limit);
+    if (type) url.searchParams.set('type', type);
+
+    list.hidden = true;
+    status.textContent = 'Loading ratings…';
+    try {
+        const response = await fetch(url, {
+            credentials: 'omit',
+            signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        });
+        if (!response.ok) throw new Error(`Ratings request failed (${response.status})`);
+
+        const { ratings } = await response.json();
+        if (signal.aborted) return;
+        const rows = ratings.slice(0, limit).map(({ name, type, score, creators = [] }) => {
+            const row = document.createElement('li');
+            const layout = document.createElement('div');
+            layout.className = 'public-rating-row';
+            const details = document.createElement('div');
+            const title = document.createElement('span');
+            title.className = 'public-rating-name';
+            title.textContent = name;
+            const metadata = document.createElement('span');
+            metadata.className = 'public-rating-type';
+            metadata.textContent = creators.length ? `${type} · ${creators.join(', ')}` : type;
+            const rating = document.createElement('span');
+            rating.className = 'public-rating-score';
+            rating.textContent = `${score}/10`;
+
+            details.append(title, metadata);
+            layout.append(details, rating);
+            row.append(layout);
+            return row;
+        });
+        if (rows.length === 0) {
+            status.textContent = 'No public ratings yet.';
+            return;
+        }
+        list.replaceChildren(...rows);
+        list.hidden = false;
+        status.textContent = '';
+    } catch {
+        if (!signal.aborted) status.textContent = 'Ratings are unavailable right now.';
+    }
+}
+
 async function renderAbout() {
-    contentDiv.innerHTML = '<h2>About Me</h2><p>Loading...</p>';
+    contentDiv.innerHTML = '<h1>About Me</h1><p>Loading...</p>';
     const xpData = await fetchJSON('data/experience.json');
+    if (window.location.hash !== '#about') return;
 
     contentDiv.innerHTML = `
-        <h2>About Me</h2>
+        <h1>About Me</h1>
         <p>I'm a software engineer based in the SF Bay Area. I started my coding journey back in 2011 on a website called Scratch. Fast forward to today, and I've had the incredible opportunity to contribute to software projects for a
         <a
             href="https://www.bart.gov/"
@@ -168,12 +264,13 @@ async function renderAbout() {
 }
 
 async function renderProjects() {
-    contentDiv.innerHTML = '<h2>Projects</h2><p>Loading...</p>';
+    contentDiv.innerHTML = '<h1>Projects</h1><p>Loading...</p>';
     const data = await fetchJSON('data/projects.json');
-    if (!data) return contentDiv.innerHTML = '<h2>Projects</h2><p>Failed to load data. Ensure data/projects.json exists.</p>';
+    if (window.location.hash !== '#projects') return;
+    if (!data) return contentDiv.innerHTML = '<h1>Projects</h1><p>Failed to load data. Ensure data/projects.json exists.</p>';
 
     const html = `
-        <h2>Projects</h2>
+        <h1>Projects</h1>
         <p>A selection of my personal work and experiments.</p>
         <div class="grid">
             ${data.map(p => `
@@ -200,10 +297,11 @@ async function renderProjects() {
 
 
 
-async function renderSideQuests() {
-    contentDiv.innerHTML = '<h2>Side Quests</h2><p>Loading...</p>';
-    const data = await fetchJSON('data/sidequests.json');
-    if (!data) return contentDiv.innerHTML = '<h2>Side Quests</h2><p>Failed to load data.</p>';
+async function renderSideQuests(hash) {
+    contentDiv.innerHTML = '<h1>Side Quests</h1><p>Loading...</p>';
+    const data = await fetchJSON('data/sidequests.json', { cache: 'no-cache' });
+    if ((window.location.hash || '#home') !== hash) return;
+    if (!data) return contentDiv.innerHTML = '<h1>Side Quests</h1><p>Failed to load data.</p>';
 
     const getStatusClass = (status) => {
         const s = status.toLowerCase();
@@ -213,14 +311,6 @@ async function renderSideQuests() {
         if (s.includes('ongoing')) return 'status-ongoing';
         return 'status-inspired';
     };
-
-    // Group by category
-    const categories = {};
-    data.forEach(q => {
-        const cat = q.category || 'Uncategorized';
-        if (!categories[cat]) categories[cat] = [];
-        categories[cat].push(q);
-    });
 
     // Calculate counts for Inspired, Active, Realized, Ongoing
     let counts = { inspired: 0, active: 0, realized: 0, ongoing: 0 };
@@ -236,27 +326,45 @@ async function renderSideQuests() {
     let activeFilters = new Set(['inspired', 'active', 'ongoing', 'realized']);
 
     contentDiv.innerHTML = `
-        <h2>Side Quests</h2>
+        <h1>Side Quests</h1>
         <p>Personal goals and ongoing adventures.</p>
         
-        <div class="qr-counters">
-            <button class="qr-counter is-active" data-filter="inspired" type="button">
+        <div class="qr-counters" role="group" aria-label="Filter side quests by status">
+            <button class="qr-counter is-active" aria-pressed="true" data-filter="inspired" type="button">
                 <span class="qr-counter-label">Inspired</span>
                 <span class="qr-counter-value">${counts.inspired}</span>
             </button>
-            <button class="qr-counter is-active" data-filter="active" type="button">
+            <button class="qr-counter is-active" aria-pressed="true" data-filter="active" type="button">
                 <span class="qr-counter-label">Active</span>
                 <span class="qr-counter-value">${counts.active}</span>
             </button>
-            <button class="qr-counter is-active" data-filter="ongoing" type="button">
+            <button class="qr-counter is-active" aria-pressed="true" data-filter="ongoing" type="button">
                 <span class="qr-counter-label">Ongoing</span>
                 <span class="qr-counter-value">${counts.ongoing}</span>
             </button>
-            <button class="qr-counter is-active" data-filter="realized" type="button">
+            <button class="qr-counter is-active" aria-pressed="true" data-filter="realized" type="button">
                 <span class="qr-counter-label">Realized</span>
                 <span class="qr-counter-value">${counts.realized}</span>
             </button>
         </div>
+        <section class="activity-profiles" aria-labelledby="activity-profiles-title">
+            <h2 id="activity-profiles-title" class="category-header"><span class="category-badge-wrapper">Activity profiles</span></h2>
+            <ul class="activity-profile-list">
+                <li>
+                    <a class="activity-profile" href="https://www.duolingo.com/profile/rwongsing">
+                        <strong>Duolingo</strong>
+                        <span>@rwongsing</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="activity-profile" href="https://app.kayaclimb.com/share/profile?id=239577">
+                        <strong>KAYA</strong>
+                        <span>@rwongsing</span>
+                    </a>
+                </li>
+            </ul>
+        </section>
+        <p id="quests-result" class="visually-hidden" role="status"></p>
         <div id="quests-container"></div>
     `;
 
@@ -271,7 +379,9 @@ async function renderSideQuests() {
             return false;
         });
 
-        // Group by category
+        document.getElementById('quests-result').textContent =
+            `${filteredData.length} ${filteredData.length === 1 ? 'quest' : 'quests'} shown.`;
+
         const categories = {};
         filteredData.forEach(q => {
             const cat = q.category || 'Uncategorized';
@@ -287,13 +397,33 @@ async function renderSideQuests() {
             for (const [cat, quests] of Object.entries(categories)) {
                 html += `<h3 class="category-header"><span class="category-badge-wrapper">${cat}</span></h3>`;
                 html += `<div class="quests-board">`;
+                quests.sort((first, second) =>
+                    Number(getStatusClass(second.status) === 'status-active') -
+                    Number(getStatusClass(first.status) === 'status-active'));
                 html += quests.map(q => `
-                    <div class="quest-item">
+                    <div class="quest-item ${getStatusClass(q.status) === 'status-realized' ? 'quest-item-realized' : ''}"${q.id ? ` id="quest-${q.id}" tabindex="-1"` : ''}>
                         <div class="quest-content">
-                            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem;">${q.title}</h3>
+                            <h4>${q.title}</h4>
                             <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">${q.description}</p>
+                            ${q.progress ? `
+                                <label class="quest-progress">
+                                    <span>Games completed <strong>${q.progress.completed}/${q.progress.total}</strong></span>
+                                    <progress value="${q.progress.completed}" max="${q.progress.total}"></progress>
+                                </label>
+                            ` : ''}
+                            ${q.visited?.length ? `
+                                <ul class="quest-visited" aria-label="Visited destinations">
+                                    ${q.visited.map(place => `<li><span aria-hidden="true">✓</span> ${place}</li>`).join('')}
+                                </ul>
+                            ` : ''}
                         </div>
-                        <div class="status-badge ${getStatusClass(q.status)}">${q.status}</div>
+                        <div class="status-badge ${getStatusClass(q.status)}">${getStatusClass(q.status) === 'status-realized' ? '<span aria-hidden="true">✓</span> ' : ''}${q.status}</div>
+                        ${q.relatedQuest ? `
+                            <a class="quest-related" href="#sidequests/${q.relatedQuest.id}">
+                                <span>Next quest</span>
+                                <strong>${q.relatedQuest.label}</strong>
+                            </a>
+                        ` : ''}
                     </div>
                 `).join('');
                 html += `</div>`;
@@ -314,12 +444,19 @@ async function renderSideQuests() {
                 activeFilters.add(filter);
                 btn.classList.add('is-active');
             }
+            btn.setAttribute('aria-pressed', String(activeFilters.has(filter)));
             renderBoard();
         });
     });
 
-    // Initial render
     renderBoard();
+
+    const questId = hash.split('/')[1];
+    const quest = document.getElementById(`quest-${questId}`);
+    if (quest) {
+        quest.focus({ preventScroll: true });
+        quest.scrollIntoView({ block: 'nearest' });
+    }
 }
 
 
@@ -330,6 +467,7 @@ async function renderPost(slug) {
         const response = await fetch(`posts/${slug}.md`);
         if (!response.ok) throw new Error('Post not found');
         const text = await response.text();
+        if (window.location.hash !== `#post/${slug}`) return;
 
         // Strip out frontmatter roughly if it exists
         let mdContent = text;
@@ -351,11 +489,14 @@ async function renderPost(slug) {
             </article>
         `;
     } catch (err) {
+        if (window.location.hash !== `#post/${slug}`) return;
         console.error(err);
-        contentDiv.innerHTML = '<h2>Post Not Found</h2><p>Sorry, the post you are looking for does not exist.</p>';
+        contentDiv.innerHTML = '<h1>Post Not Found</h1><p>Sorry, the post you are looking for does not exist.</p>';
     }
 }
 
 function renderNotFound() {
-    contentDiv.innerHTML = '<h2>404</h2><p>Page not found.</p>';
+    contentDiv.innerHTML = '<h1>404</h1><p>Page not found.</p>';
 }
+
+router(false);

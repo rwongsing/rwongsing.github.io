@@ -286,6 +286,123 @@ main#content {
     }
 }
 
+/* Favorites and quest details */
+.public-ratings-list {
+    margin-block: 1.25rem;
+    padding-inline-start: 2rem;
+    border-block: 1px solid var(--border-color);
+}
+
+.public-ratings-list li + li {
+    border-top: 1px solid var(--border-color);
+}
+
+.public-ratings-list li::marker {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.public-rating-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.5rem;
+}
+
+.public-rating-name {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.public-rating-type {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.public-rating-score {
+    min-width: 4.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-profiles .category-header {
+    margin-block: 0 0.75rem;
+    padding: 0;
+    border: 0;
+}
+
+.activity-profile-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.75rem;
+    list-style: none;
+}
+
+.activity-profile {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg);
+}
+
+.activity-profile span {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+a.activity-profile strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+a.activity-profile:hover,
+a.activity-profile:focus-visible {
+    border-color: var(--link-hover);
+    opacity: 1;
+}
+
+.quest-progress {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 18rem;
+    margin-top: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.quest-progress > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.quest-progress progress {
+    width: 100%;
+    height: 0.75rem;
+    accent-color: var(--link-hover);
+}
+
+.quest-visited {
+    list-style: none;
+    margin-top: 0.5rem;
+}
+
+.quest-visited li span {
+    color: var(--link-hover);
+}
+
 /* Cards Array (Projects) */
 .grid {
     display: grid;
@@ -492,7 +609,7 @@ main#content {
 
 .quests-board {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 1.5rem;
 }
 
@@ -503,6 +620,47 @@ main#content {
     border: 1px solid var(--border-color);
     border-radius: 8px;
     background: var(--card-bg);
+}
+
+.quest-item-realized {
+    border-inline-start: 3px solid var(--quest-completed-border, #b18b4c);
+}
+
+[data-theme="dark"] {
+    --quest-completed-border: #d3a966;
+}
+
+.quest-item:focus {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 3px;
+}
+
+.quest-related {
+    display: grid;
+    gap: 0.125rem;
+    align-self: flex-start;
+    margin-top: 0.875rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-color);
+    line-height: 1.35;
+}
+
+.quest-related span {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.quest-related strong {
+    color: var(--link-color);
+    font-size: 0.9rem;
+}
+
+.quest-related:hover,
+.quest-related:focus-visible {
+    border-color: var(--link-hover);
+    opacity: 1;
 }
 
 .status-badge {
@@ -585,7 +743,8 @@ main#content {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
+    line-height: 1.25;
     min-width: 120px;
     flex: 1;
     color: var(--text-color);
@@ -604,10 +763,6 @@ main#content {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
-.qr-counter.is-active .qr-counter-value {
-    font-weight: 500;
-}
-
 .qr-counter-label {
     font-size: 0.8rem;
     letter-spacing: 0.1em;
@@ -616,11 +771,12 @@ main#content {
 }
 
 .qr-counter-value {
-    font-size: 1.5rem;
-    font-weight: 400;
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
-.quest-content h3 {
+.quest-content h4 {
     margin: 0 0 0.5rem 0;
     font-size: 1.1rem;
     color: var(--accent-color);
@@ -726,5 +882,106 @@ footer {
 
     .gallery {
         columns: 1;
+    }
+}
+
+.visually-hidden,
+.skip-link:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: absolute;
+    inset: 0.5rem auto auto 0.5rem;
+    z-index: 20;
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-color);
+    color: var(--accent-color);
+}
+
+:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 3px;
+}
+
+#theme-toggle {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.favorites-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-block: 1rem 0.5rem;
+}
+
+.favorites-select {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+}
+
+.favorites-select::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 1rem;
+    top: 50%;
+    width: 0.45rem;
+    height: 0.45rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
+
+.favorites-select select {
+    appearance: none;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 2.5rem 0.5rem 0.875rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font: inherit;
+}
+
+.favorites-status {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.favorites-status:empty {
+    margin: 0;
+}
+
+@media (max-width: 480px) {
+    .qr-counters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .qr-counter {
+        min-width: 0;
+        padding-inline: 0.625rem;
+    }
+
+    .nav-links {
+        gap: 0.125rem 0.875rem;
+    }
+
+    .nav-links a {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
     }
 }

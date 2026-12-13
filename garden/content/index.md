@@ -6,6 +6,14 @@ Welcome to my Digital Garden! This is a place for me to write and share my thoug
 
 I really enjoy logging and keeping track of things, so in a way this garden will serve as a life journal for me. I hope to continuously add things over time.
 
+## Start here
+
+- [[chocolate-chip-cookies|Brown butter chocolate chip cookies]] — my go-to recipe.
+- [[hobbies/book club/manga & webtoons/index|Manga and webtoons]] — a reading log with notes and recommendations.
+- [[pokemon|Pokémon]] — the games I grew up playing and the ones I still want to finish.
+
+For my current ratings across food, music, movies, and more, see [my Rate the World profile](https://rate-the-world.vercel.app/profiles/robert).
+
 > [!example] Tier Lists
 > Throughout many pages of the garden, I have added Tier Lists based on my own opinion. My interpretation follows this structure:
 >
@@ -23,12 +31,3 @@ I really enjoy logging and keeping track of things, so in a way this garden will
 
 > [!note]
 > None of this is written with AI. Just pure human thoughts. Although you could probably already tell that from my writing skills :D.
-
-#### Check out some of my favorite pages:
-
-\[\[Movies\]\]
-\[\[TV Shows\]\]
-\[\[book club\]\]
-\[\[Photography\]\]
-\[\[Music\]\]
-\[\[Writing\]\]

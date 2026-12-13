@@ -1,13 +1,28 @@
 [
     {
-        "title": "Complete all Mainline Pokemon Games",
-        "description": "Defeat all gym leaders and the Elite Four.",
+        "title": "Complete all mainline Pokémon games",
+        "description": "Finish the main story in each released version, including remakes and the Legends games.",
         "status": "Active",
-        "category": "Hobbies"
+        "category": "Hobbies",
+        "progress": {
+            "completed": 14,
+            "total": 37
+        }
     },
     {
-        "title": "Climb a v7 Grade Boulder",
-        "description": "Currently climbing v5. Need to keep improving.",
+        "title": "Climb a V7 boulder",
+        "description": "Climbed a V7 at Pacific Pipe on 9/20/2026",
+        "status": "Realized",
+        "category": "Hobbies",
+        "relatedQuest": {
+            "id": "climb-v8",
+            "label": "Climb a V8 boulder"
+        }
+    },
+    {
+        "id": "climb-v8",
+        "title": "Climb a V8 boulder",
+        "description": "Build on my V7 and send a V8.",
         "status": "Active",
         "category": "Hobbies"
     },
@@ -15,6 +30,12 @@
         "title": "Build my Digital Garden",
         "description": "Continously add notes, journal thoughts, and track my life.",
         "status": "Ongoing",
+        "category": "Hobbies"
+    },
+    {
+        "title": "Learn a new language",
+        "description": "Pick a language and work toward holding a short conversation.",
+        "status": "Inspired",
         "category": "Hobbies"
     },
     {
@@ -31,8 +52,12 @@
     },
     {
         "title": "Explore Asia",
-        "description": "Would love to learn languages and experience different cultures.",
-        "status": "Inspired",
-        "category": "Experiences"
+        "description": "Keep exploring new places across Asia.",
+        "status": "Ongoing",
+        "category": "Experiences",
+        "visited": [
+            "Hong Kong",
+            "Taiwan"
+        ]
     }
 ]

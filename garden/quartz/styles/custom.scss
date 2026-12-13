@@ -1,3 +1,21 @@
 @use "./base.scss";
 
-// put your custom CSS here!
+.portfolio-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.portfolio-link:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--tertiary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .sidebar.left .flex-component {
+    gap: 0.5rem !important;
+  }
+}
