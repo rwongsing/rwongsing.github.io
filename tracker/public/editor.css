@@ -185,3 +185,19 @@ input[type="checkbox"] {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 }
+
+#items .item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+}
+.item input[type="date"] {
+  grid-column: 2;
+  margin: 0;
+  min-width: 0;
+}
+.item button {
+  grid-column: 3;
+  grid-row: 1;
+}

@@ -310,6 +310,11 @@ async function renderSideQuests(hash) {
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+    const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+    const renderDate = date => date
+        ? `<time class="quest-date" datetime="${escape(date)}">${dateFormat.format(new Date(date))}</time>`
+        : '';
+
     const getStatusClass = (status) => {
         const s = status.toLowerCase();
         if (s.includes('inspired')) return 'status-inspired';
@@ -361,7 +366,7 @@ async function renderSideQuests(hash) {
                 ${board.profiles.map(profile => `
                     <li><a class="activity-profile" href="${escape(profile.url)}">
                         <strong>${escape(profile.name)}</strong>
-                        <span>${escape(profile.handle)}</span>
+                        <span>@${escape(profile.handle.trim().replace(/^@+/, ""))}</span>
                     </a></li>
                 `).join('')}
             </ul>
@@ -406,6 +411,7 @@ async function renderSideQuests(hash) {
                     <div class="quest-item ${getStatusClass(q.status) === 'status-realized' ? 'quest-item-realized' : ''}"${q.id ? ` id="quest-${escape(q.id)}" tabindex="-1"` : ''}>
                         <div class="quest-content">
                             <h4>${escape(q.title)}</h4>
+                            ${renderDate(q.date)}
                             <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">${escape(q.description)}</p>
                             ${q.progress ? `
                                 <label class="quest-progress">
@@ -430,9 +436,11 @@ async function renderSideQuests(hash) {
                             <details class="quest-checklist">
                                 <summary>Checklist</summary>
                                 <ul class="quest-visited">
-                                    ${q.items.map(item => item.done
-                                        ? `<li>✓ <s>${escape(item.name)}</s></li>`
-                                        : `<li>○ ${escape(item.name)}</li>`).join('')}
+                                    ${q.items.map(item => `
+                                        <li>${item.done ? `✓ <s>${escape(item.name)}</s>` : `○ ${escape(item.name)}`}
+                                            ${renderDate(item.date)}
+                                        </li>
+                                    `).join('')}
                                 </ul>
                             </details>
                         ` : ''}

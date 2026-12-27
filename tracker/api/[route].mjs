@@ -26,6 +26,13 @@ async function load(sql) {
   return row.board;
 }
 
+function validDate(value) {
+  if (value === undefined) return true;
+  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function validate(data) {
   const nonempty = (s) => typeof s === "string" && s.trim();
   const strings = (a) => Array.isArray(a) && a.every(nonempty);
@@ -36,6 +43,7 @@ function validate(data) {
     if (
       !/^[a-z0-9-]+$/.test(q.id) ||
       !nonempty(q.title) ||
+      !validDate(q.date) ||
       !data.categories.includes(q.category) ||
       !["Inspired", "Active", "Ongoing", "Realized"].includes(q.status) ||
       !strings(q.links ?? []) ||
@@ -46,7 +54,7 @@ function validate(data) {
       return false;
     if (
       q.items &&
-      !q.items.every((i) => nonempty(i.name) && typeof i.done === "boolean")
+      !q.items.every((i) => nonempty(i.name) && validDate(i.date) && typeof i.done === "boolean")
     )
       return false;
     const p = q.progress;

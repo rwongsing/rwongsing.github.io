@@ -1001,3 +1001,15 @@ footer {
     list-style: none;
     padding: 0;
 }
+
+.quest-date {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
+}
+
+.quest-checklist .quest-date {
+    display: inline-block;
+    margin: 0 0 0 0.4rem;
+}

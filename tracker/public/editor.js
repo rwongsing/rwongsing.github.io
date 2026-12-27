@@ -59,7 +59,7 @@ function render() {
     );
 }
 
-function addItem({ name, done }) {
+function addItem({ name, done, date }) {
   const row = document.createElement("div");
   row.className = "item";
   const check = document.createElement("input");
@@ -70,12 +70,16 @@ function addItem({ name, done }) {
   input.value = name;
   input.required = true;
   input.setAttribute("aria-label", "Item name");
+  const itemDate = document.createElement("input");
+  itemDate.type = "date";
+  itemDate.value = date ?? "";
+  itemDate.setAttribute("aria-label", "Date for " + name);
   const remove = button("×", () => {
     row.remove();
     updateCount();
   });
   remove.setAttribute("aria-label", "Remove " + name);
-  row.append(check, input, remove);
+  row.append(check, input, itemDate, remove);
   $("#items").append(row);
 }
 function lines(value) {
@@ -93,6 +97,7 @@ function checklist() {
   return Array.from($("#items").children, (row) => ({
     name: row.children[1].value.trim(),
     done: row.children[0].checked,
+    date: row.querySelector('input[type="date"]').value || undefined,
   }));
 }
 function updateCount() {
@@ -113,6 +118,7 @@ function setupQuest(q) {
   for (const category of board.categories)
     field("category").add(new Option(category, category));
   field("category").value = q.category ?? board.categories[0];
+  field("date").value = q.date ?? "";
   field("title").value = q.title ?? "";
   field("description").value = q.description ?? "";
   field("private").checked = !!q.private;
@@ -147,6 +153,7 @@ function readQuest(q) {
     throw Error("Add an item to count progress automatically.");
   return {
     id: q.id ?? crypto.randomUUID(),
+    date: field("date").value || undefined,
     title: field("title").value.trim(),
     description: field("description").value.trim(),
     private: field("private").checked,
