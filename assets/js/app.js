@@ -329,11 +329,11 @@ async function renderSideQuests(hash) {
             return (item.checkedAt || '') >= (last.checkedAt || '') ? item : last;
         }, completed[0]);
         return `
-            <label class="quest-progress">
+            <span class="quest-progress">
                 <span>${escape(progress.label || 'Completed')} <strong>${progress.completed} of ${progress.total}</strong></span>
-                <progress value="${progress.completed}" max="${progress.total}"></progress>
-            </label>
-            ${latest ? `<div class="quest-latest">${latest.date || latest.checkedAt ? 'Latest' : 'Completed'} · ${escape(latest.name)}</div>` : ''}
+                <progress aria-label="${escape(progress.label || 'Completed')}" value="${progress.completed}" max="${progress.total}"></progress>
+            </span>
+            ${latest ? `<span class="quest-latest">${latest.date || latest.checkedAt ? 'Latest' : 'Completed'} · ${escape(latest.name)}</span>` : ''}
         `;
     }
 
@@ -346,44 +346,38 @@ async function renderSideQuests(hash) {
         return 'status-inspired';
     };
 
-    // Calculate counts for Inspired, Active, Realized, Ongoing
-    let counts = { inspired: 0, active: 0, realized: 0, ongoing: 0 };
-    data.forEach(q => {
-        const s = q.status.toLowerCase();
-        if (s.includes('inspired')) counts.inspired++;
-        else if (s.includes('active')) counts.active++;
-        else if (s.includes('realized')) counts.realized++;
-        else if (s.includes('ongoing')) counts.ongoing++;
-    });
-
-    // Keep track of active filters
-    let activeFilters = new Set(['inspired', 'active', 'ongoing', 'realized']);
-
+    const activeFilters = new Set(['inspired', 'active', 'ongoing', 'realized']);
+    const categoryOf = q => q.category || 'Uncategorized';
+    const categoryNames = [...new Set(data.map(categoryOf))];
     contentDiv.innerHTML = `
-        <h1>Side Quests</h1>
-        <p>Personal goals and ongoing adventures.</p>
-        
+        <div class="quest-heading">
+            <h1>Side Quests</h1>
+            <select id="quest-category" aria-label="Filter quests by category">
+                <option value="">All categories</option>
+                ${categoryNames.map(name => `<option value="${escape(name)}">${escape(name)}</option>`).join('')}
+            </select>
+        </div>
         <div class="qr-counters" role="group" aria-label="Filter side quests by status">
             <button class="qr-counter is-active" aria-pressed="true" data-filter="inspired" type="button">
                 <span class="qr-counter-label">Inspired</span>
-                <span class="qr-counter-value">${counts.inspired}</span>
+                <span class="qr-counter-value"></span>
             </button>
             <button class="qr-counter is-active" aria-pressed="true" data-filter="active" type="button">
                 <span class="qr-counter-label">Active</span>
-                <span class="qr-counter-value">${counts.active}</span>
+                <span class="qr-counter-value"></span>
             </button>
             <button class="qr-counter is-active" aria-pressed="true" data-filter="ongoing" type="button">
                 <span class="qr-counter-label">Ongoing</span>
-                <span class="qr-counter-value">${counts.ongoing}</span>
+                <span class="qr-counter-value"></span>
             </button>
             <button class="qr-counter is-active" aria-pressed="true" data-filter="realized" type="button">
                 <span class="qr-counter-label">Realized</span>
-                <span class="qr-counter-value">${counts.realized}</span>
+                <span class="qr-counter-value"></span>
             </button>
         </div>
         ${board.profiles.length ? `
         <section class="activity-profiles" aria-labelledby="activity-profiles-title">
-            <h2 id="activity-profiles-title" class="category-header"><span class="category-badge-wrapper">Activity profiles</span></h2>
+            <h2 id="activity-profiles-title">Activity profiles</h2>
             <ul class="activity-profile-list">
                 ${board.profiles.map(profile => `
                     <li><a class="activity-profile" href="${escape(profile.url)}">
@@ -398,22 +392,20 @@ async function renderSideQuests(hash) {
     `;
 
     const renderBoard = () => {
-        // Filter data based on active buttons
-        const filteredData = data.filter(q => {
-            const s = q.status.toLowerCase();
-            if (s.includes('inspired') && activeFilters.has('inspired')) return true;
-            if (s.includes('active') && activeFilters.has('active')) return true;
-            if (s.includes('ongoing') && activeFilters.has('ongoing')) return true;
-            if (s.includes('realized') && activeFilters.has('realized')) return true;
-            return false;
+        const category = categoryFilter.value;
+        const inCategory = data.filter(q => !category || categoryOf(q) === category);
+        document.querySelectorAll('.qr-counter').forEach(button => {
+            button.querySelector('.qr-counter-value').textContent =
+                inCategory.filter(q => q.status.toLowerCase() === button.dataset.filter).length;
         });
+        const filteredData = inCategory.filter(q => activeFilters.has(q.status.toLowerCase()));
 
         document.getElementById('quests-result').textContent =
             `${filteredData.length} ${filteredData.length === 1 ? 'quest' : 'quests'} shown.`;
 
         const categories = Object.create(null);
         filteredData.forEach(q => {
-            const cat = q.category || 'Uncategorized';
+            const cat = categoryOf(q);
             if (!categories[cat]) categories[cat] = [];
             categories[cat].push(q);
         });
@@ -424,57 +416,56 @@ async function renderSideQuests(hash) {
             html = '<p style="margin-top:2rem; color:var(--text-muted);">No quests match the selected filters.</p>';
         } else {
             for (const [cat, quests] of Object.entries(categories)) {
-                html += `<h3 class="category-header"><span class="category-badge-wrapper">${escape(cat)}</span></h3>`;
+                html += `<h2 class="category-header">${escape(cat)}</h2>`;
                 html += `<div class="quests-board">`;
                 quests.sort((first, second) =>
                     Number(getStatusClass(second.status) === 'status-active') -
                     Number(getStatusClass(first.status) === 'status-active'));
-                html += quests.map(q => `
-                    <div class="quest-item ${getStatusClass(q.status) === 'status-realized' ? 'quest-item-realized' : ''}"${q.id ? ` id="quest-${escape(q.id)}" tabindex="-1"` : ''}>
-                        <div class="quest-content">
-                            <h4>${escape(q.title)}</h4>
+                html += quests.map(q => {
+                    const status = getStatusClass(q.status);
+                    const hasDetails = q.description || q.items?.length;
+                    const summary = `
+                        <span class="quest-title">${escape(q.title)}</span>
+                        <span class="quest-meta">
+                            <span class="status-badge ${status}">${status === 'status-realized' ? '✓ ' : ''}${escape(q.status)}</span>
                             ${renderDate(q.date)}
-                            <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">${escape(q.description)}</p>
-                            ${progressSummary(q)}
-                        </div>
-                        <div class="status-badge ${getStatusClass(q.status)}">${getStatusClass(q.status) === 'status-realized' ? '<span aria-hidden="true">✓</span> ' : ''}${escape(q.status)}</div>
-                        ${(q.links || []).map(id => `
-                            <a class="quest-related" href="#sidequests/${escape(id)}">
-                                <span>Next quest</span>
-                                <strong>${escape(titles.get(id))}</strong>
-                            </a>
-                        `).join('')}
-                        ${q.items?.length ? `
-                            <details class="quest-checklist">
-                                <summary>Checklist</summary>
-                                <ul class="quest-items">
-                                    ${q.items.map(item => `
-                                        <li>${item.done ? `✓ <s>${escape(item.name)}</s>` : `○ ${escape(item.name)}`}
-                                            ${renderDate(item.date)}
-                                        </li>
-                                    `).join('')}
-                                </ul>
-                            </details>
-                        ` : ''}
-                    </div>
-                `).join('');
+                        </span>
+                        ${progressSummary(q)}
+                    `;
+                    return `
+                        <article class="quest-item ${status === 'status-realized' ? 'quest-item-realized' : ''}" id="quest-${escape(q.id)}" tabindex="-1">
+                            ${hasDetails ? `
+                                <details>
+                                    <summary>${summary}</summary>
+                                    ${q.description ? `<p>${escape(q.description)}</p>` : ''}
+                                    ${q.items?.length ? `
+                                        <ul class="quest-items">
+                                            ${q.items.map(item => `
+                                                <li>${item.done ? `✓ <s>${escape(item.name)}</s>` : `○ ${escape(item.name)}`}
+                                                    ${renderDate(item.date)}
+                                                </li>
+                                            `).join('')}
+                                        </ul>
+                                    ` : ''}
+                                </details>
+                            ` : summary}
+                            ${(q.links || []).map(id => `
+                                <a class="quest-related" href="#sidequests/${escape(id)}">
+                                    <span>Next quest →</span> <strong>${escape(titles.get(id))}</strong>
+                                </a>
+                            `).join('')}
+                        </article>
+                    `;
+                }).join('');
                 html += `</div>`;
             }
         }
 
-        const container = document.getElementById('quests-container');
-        container.innerHTML = html;
-        container.querySelectorAll('.quest-checklist').forEach(details => {
-            const card = details.closest('.quest-item');
-            card.classList.add('expandable');
-            card.addEventListener('click', event => {
-                if (!event.target.closest('details, a') && !window.getSelection().toString()) {
-                    details.open = !details.open;
-                }
-            });
-        });
+        document.getElementById('quests-container').innerHTML = html;
     };
 
+    const categoryFilter = document.getElementById('quest-category');
+    categoryFilter.addEventListener('change', renderBoard);
     // Add event listeners to buttons
     document.querySelectorAll('.qr-counter').forEach(btn => {
         btn.addEventListener('click', () => {
