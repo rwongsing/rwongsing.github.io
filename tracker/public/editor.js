@@ -123,7 +123,6 @@ function setupQuest(q) {
   field("description").value = q.description ?? "";
   field("private").checked = !!q.private;
   field("status").value = q.status ?? "Inspired";
-  field("visited").value = q.visited?.join("\n") ?? "";
   field("mode").value = q.automatic ? "auto" : q.progress ? "manual" : "none";
   field("completed").value = q.progress?.completed ?? 0;
   field("total").value = q.progress?.total ?? "";
@@ -159,7 +158,6 @@ function readQuest(q) {
     private: field("private").checked,
     status: field("status").value,
     category: field("category").value,
-    visited: lines(field("visited").value),
     items,
     automatic: mode === "auto",
     progress:
@@ -190,14 +188,27 @@ function edit(kind, original) {
       field(key).value = original[key];
   dialog.showModal();
   dialog.scrollTop = 0;
-  form.onsubmit = async (event) => {
+  const remove = $("#delete-quest");
+  if (remove && original) {
+    remove.hidden = false;
+    remove.onclick = () => {
+      if (
+        !confirm(
+          `Permanently delete “${original.title}” and its checklist? Links to this quest will also be removed.`,
+        )
+      )
+        return;
+      persist((next) => {
+        next.quests = next.quests.filter((q) => q.id !== original.id);
+        for (const q of next.quests) {
+          if (q.links) q.links = q.links.filter((id) => id !== original.id);
+        }
+      }, "Quest deleted");
+    };
+  }
+  form.onsubmit = (event) => {
     event.preventDefault();
-    const save = $("footer button");
-    save.disabled = true;
-    dialog.oncancel = (e) => e.preventDefault();
-    $("#cancel").disabled = true;
-    try {
-      const next = structuredClone(board);
+    persist((next) => {
       if (kind === "Category") {
         const name = field("category").value.trim();
         if (name !== original && next.categories.includes(name))
@@ -217,24 +228,40 @@ function edit(kind, original) {
           next[collection][board[collection].indexOf(original)] = value;
         else next[collection].push(value);
       }
-      const response = await fetch("/api/editor", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-Editor": "tracker" },
-        body: JSON.stringify(next),
-      });
-      if (!response.ok) throw Error(await response.text());
-      board = await response.json();
-      render();
-      dialog.close();
-      $("#notice").textContent = "Saved · " + new Date().toLocaleTimeString();
-    } catch (error) {
-      $("#error").textContent = error.message;
-    } finally {
-      save.disabled = false;
-      $("#cancel").disabled = false;
-      dialog.oncancel = null;
-    }
+    }, "Saved");
   };
+}
+
+async function persist(change, message) {
+  const save = $("footer button");
+  const remove = $("#delete-quest");
+  if (save.disabled) return;
+  save.disabled = true;
+  if (remove) remove.disabled = true;
+  dialog.oncancel = (e) => e.preventDefault();
+  $("#cancel").disabled = true;
+  try {
+    const next = structuredClone(board);
+    change(next);
+    const response = await fetch("/api/editor", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-Editor": "tracker" },
+      body: JSON.stringify(next),
+    });
+    if (!response.ok) throw Error(await response.text());
+    board = await response.json();
+    render();
+    dialog.close();
+    $("#notice").textContent =
+      message + " · " + new Date().toLocaleTimeString();
+  } catch (error) {
+    $("#error").textContent = error.message;
+  } finally {
+    save.disabled = false;
+    if (remove) remove.disabled = false;
+    $("#cancel").disabled = false;
+    dialog.oncancel = null;
+  }
 }
 $("#cancel").onclick = () => dialog.close();
 try {

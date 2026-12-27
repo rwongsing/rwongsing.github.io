@@ -419,11 +419,6 @@ async function renderSideQuests(hash) {
                                     <progress value="${q.progress.completed}" max="${q.progress.total}"></progress>
                                 </label>
                             ` : ''}
-                            ${q.visited?.length ? `
-                                <ul class="quest-visited" aria-label="Visited destinations">
-                                    ${q.visited.map(place => `<li><span aria-hidden="true">✓</span> ${escape(place)}</li>`).join('')}
-                                </ul>
-                            ` : ''}
                         </div>
                         <div class="status-badge ${getStatusClass(q.status)}">${getStatusClass(q.status) === 'status-realized' ? '<span aria-hidden="true">✓</span> ' : ''}${escape(q.status)}</div>
                         ${(q.links || []).map(id => `
@@ -435,7 +430,7 @@ async function renderSideQuests(hash) {
                         ${q.items?.length ? `
                             <details class="quest-checklist">
                                 <summary>Checklist</summary>
-                                <ul class="quest-visited">
+                                <ul class="quest-items">
                                     ${q.items.map(item => `
                                         <li>${item.done ? `✓ <s>${escape(item.name)}</s>` : `○ ${escape(item.name)}`}
                                             ${renderDate(item.date)}

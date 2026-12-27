@@ -394,15 +394,6 @@ a.activity-profile:focus-visible {
     accent-color: var(--link-hover);
 }
 
-.quest-visited {
-    list-style: none;
-    margin-top: 0.5rem;
-}
-
-.quest-visited li span {
-    color: var(--link-hover);
-}
-
 /* Cards Array (Projects) */
 .grid {
     display: grid;
@@ -996,7 +987,8 @@ footer {
     overflow-wrap: anywhere;
 }
 
-.quest-checklist ul {
+.quest-checklist .quest-items {
+    margin-top: 0.5rem;
     cursor: text;
     list-style: none;
     padding: 0;

@@ -62,11 +62,17 @@
             "description": "Keep exploring new places across Asia.",
             "status": "Ongoing",
             "category": "Experiences",
-            "visited": [
-                "Hong Kong",
-                "Taiwan"
-            ],
-            "id": "asia"
+            "id": "asia",
+            "items": [
+                {
+                    "name": "Hong Kong",
+                    "done": true
+                },
+                {
+                    "name": "Taiwan",
+                    "done": true
+                }
+            ]
         }
     ],
     "profiles": [

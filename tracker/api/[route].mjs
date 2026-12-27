@@ -23,14 +23,38 @@ async function load(sql) {
   });
   await initialized;
   const [row] = await sql`SELECT board FROM sidequests WHERE id=1`;
+  migrateDestinations(row.board);
   return row.board;
+}
+
+// Older boards and editors store visited places separately from the checklist.
+function migrateDestinations(board) {
+  for (const quest of board.quests) {
+    if (!quest.visited) continue;
+    quest.items ??= [];
+    for (const name of quest.visited) {
+      const item = quest.items.find(
+        (i) => i.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
+      if (item) item.done = true;
+      else quest.items.push({ name, done: true });
+    }
+    delete quest.visited;
+    if (quest.automatic) {
+      quest.progress.completed = quest.items.filter((i) => i.done).length;
+      quest.progress.total = quest.items.length;
+    }
+  }
 }
 
 function validDate(value) {
   if (value === undefined) return true;
-  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value))
+    return false;
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 function validate(data) {
@@ -48,13 +72,15 @@ function validate(data) {
       !["Inspired", "Active", "Ongoing", "Realized"].includes(q.status) ||
       !strings(q.links ?? []) ||
       q.links?.some((id) => !ids.has(id) || id === q.id) ||
-      !strings(q.visited ?? []) ||
       ![true, false].includes(q.private ?? false)
     )
       return false;
     if (
       q.items &&
-      !q.items.every((i) => nonempty(i.name) && validDate(i.date) && typeof i.done === "boolean")
+      !q.items.every(
+        (i) =>
+          nonempty(i.name) && validDate(i.date) && typeof i.done === "boolean",
+      )
     )
       return false;
     const p = q.progress;
@@ -152,6 +178,7 @@ async function serve(req, res) {
       if (typeof next === "string") next = JSON.parse(next);
       if (JSON.stringify(next).length > 1000000)
         return reply(413, "Board too large");
+      migrateDestinations(next);
       if (!validate(next))
         return reply(400, "Check your fields, links and progress totals.");
     } catch {
