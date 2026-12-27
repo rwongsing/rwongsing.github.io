@@ -315,6 +315,28 @@ async function renderSideQuests(hash) {
         ? `<time class="quest-date" datetime="${escape(date)}">${dateFormat.format(new Date(date))}</time>`
         : '';
 
+    function progressSummary(quest) {
+        const completed = quest.items?.filter(item => item.done) ?? [];
+        const progress = quest.progress ?? (quest.items?.length && {
+            completed: completed.length,
+            total: quest.items.length,
+        });
+        if (!progress) return '';
+
+        // Use the editable completion date first, then check order for same-day ties.
+        const latest = completed.reduce((last, item) => {
+            if (item.date !== last.date) return (item.date || '') > (last.date || '') ? item : last;
+            return (item.checkedAt || '') >= (last.checkedAt || '') ? item : last;
+        }, completed[0]);
+        return `
+            <label class="quest-progress">
+                <span>${escape(progress.label || 'Completed')} <strong>${progress.completed} of ${progress.total}</strong></span>
+                <progress value="${progress.completed}" max="${progress.total}"></progress>
+            </label>
+            ${latest ? `<div class="quest-latest">${latest.date || latest.checkedAt ? 'Latest' : 'Completed'} · ${escape(latest.name)}</div>` : ''}
+        `;
+    }
+
     const getStatusClass = (status) => {
         const s = status.toLowerCase();
         if (s.includes('inspired')) return 'status-inspired';
@@ -413,12 +435,7 @@ async function renderSideQuests(hash) {
                             <h4>${escape(q.title)}</h4>
                             ${renderDate(q.date)}
                             <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">${escape(q.description)}</p>
-                            ${q.progress ? `
-                                <label class="quest-progress">
-                                    <span>${escape(q.progress.label || 'Completed')} <strong>${q.progress.completed}/${q.progress.total}</strong></span>
-                                    <progress value="${q.progress.completed}" max="${q.progress.total}"></progress>
-                                </label>
-                            ` : ''}
+                            ${progressSummary(q)}
                         </div>
                         <div class="status-badge ${getStatusClass(q.status)}">${getStatusClass(q.status) === 'status-realized' ? '<span aria-hidden="true">✓</span> ' : ''}${escape(q.status)}</div>
                         ${(q.links || []).map(id => `

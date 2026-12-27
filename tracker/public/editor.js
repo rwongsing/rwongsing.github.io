@@ -41,15 +41,36 @@ function render() {
     for (const q of group) {
       const row = button(q.title, () => edit("Quest", q), "row");
       const info = document.createElement("small");
-      info.textContent = [
-        q.private ? "Private" : "",
-        q.status,
-        q.progress ? q.progress.completed + "/" + q.progress.total : "",
-      ]
+      info.textContent = [q.private ? "Private" : "", q.status]
         .filter(Boolean)
         .join(" · ");
       row.append(info);
-      quests.append(row);
+      if (!q.items?.length && !q.progress) {
+        quests.append(row);
+        continue;
+      }
+      const questRow = document.createElement("div");
+      questRow.className = "quest-row";
+      const count = q.progress ?? {
+        completed: q.items.filter((i) => i.done).length,
+        total: q.items.length,
+      };
+      const shortcut = button(
+        count.completed + "/" + count.total,
+        () => {
+          if (q.items?.length) return edit("Checklist", q);
+          edit("Quest", q);
+          $("#batch").scrollIntoView({ block: "center" });
+          $("#batch").focus({ preventScroll: true });
+        },
+        "shortcut",
+      );
+      shortcut.setAttribute(
+        "aria-label",
+        "Checklist for " + q.title + ", " + shortcut.textContent,
+      );
+      questRow.append(row, shortcut);
+      quests.append(questRow);
     }
   }
   const profiles = section("Activity profiles", "Profile");
@@ -59,27 +80,50 @@ function render() {
     );
 }
 
-function addItem({ name, done, date }) {
+function addItem({ name, done, date, checkedAt }, quick = false) {
   const row = document.createElement("div");
   row.className = "item";
   const check = document.createElement("input");
   check.type = "checkbox";
   check.checked = done;
   check.setAttribute("aria-label", "Completed " + name);
-  const input = document.createElement("input");
-  input.value = name;
-  input.required = true;
-  input.setAttribute("aria-label", "Item name");
   const itemDate = document.createElement("input");
   itemDate.type = "date";
   itemDate.value = date ?? "";
   itemDate.setAttribute("aria-label", "Date for " + name);
-  const remove = button("×", () => {
-    row.remove();
-    updateCount();
-  });
-  remove.setAttribute("aria-label", "Remove " + name);
-  row.append(check, input, itemDate, remove);
+  if (checkedAt) check.dataset.checkedAt = checkedAt;
+  check.onchange = () => {
+    if (check.checked) {
+      const now = new Date();
+      check.dataset.checkedAt = now.toISOString();
+      if (!itemDate.value) {
+        const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+        itemDate.value = local.toISOString().slice(0, 10);
+        itemDate.dataset.filled = "yes";
+      }
+    } else {
+      delete check.dataset.checkedAt;
+      if (itemDate.dataset.filled) itemDate.value = "";
+    }
+  };
+  itemDate.oninput = () => delete itemDate.dataset.filled;
+  if (quick) {
+    const label = document.createElement("label");
+    label.className = "check";
+    label.append(check, name);
+    row.append(label, itemDate);
+  } else {
+    const input = document.createElement("input");
+    input.value = name;
+    input.required = true;
+    input.setAttribute("aria-label", "Item name");
+    const remove = button("×", () => {
+      row.remove();
+      updateCount();
+    });
+    remove.setAttribute("aria-label", "Remove " + name);
+    row.append(check, input, itemDate, remove);
+  }
   $("#items").append(row);
 }
 function lines(value) {
@@ -93,11 +137,18 @@ function addBatch() {
   $("#batch").value = "";
   updateCount();
 }
+function itemState(row) {
+  const check = row.querySelector('input[type="checkbox"]');
+  return {
+    done: check.checked,
+    checkedAt: check.dataset.checkedAt,
+    date: row.querySelector('input[type="date"]').value || undefined,
+  };
+}
 function checklist() {
   return Array.from($("#items").children, (row) => ({
     name: row.children[1].value.trim(),
-    done: row.children[0].checked,
-    date: row.querySelector('input[type="date"]').value || undefined,
+    ...itemState(row),
   }));
 }
 function updateCount() {
@@ -181,6 +232,17 @@ function edit(kind, original) {
   $("#fields").replaceChildren(
     $("#" + kind.toLowerCase()).content.cloneNode(true),
   );
+  if (kind === "Checklist") {
+    $("#heading").textContent = original.title;
+    for (const item of original.items) addItem(item, true);
+    const count = $("#quick-count");
+    const refresh = () => {
+      const done = $("#items").querySelectorAll("input:checked").length;
+      count.textContent = done + " of " + original.items.length + " checked";
+    };
+    $("#items").onchange = refresh;
+    refresh();
+  }
   if (kind === "Quest") setupQuest(original ?? {});
   if (kind === "Category") field("category").value = original ?? "";
   if (kind === "Profile" && original)
@@ -209,7 +271,12 @@ function edit(kind, original) {
   form.onsubmit = (event) => {
     event.preventDefault();
     persist((next) => {
-      if (kind === "Category") {
+      if (kind === "Checklist") {
+        const quest = next.quests.find((q) => q.id === original.id);
+        Array.from($("#items").children).forEach((row, index) => {
+          Object.assign(quest.items[index], itemState(row));
+        });
+      } else if (kind === "Category") {
         const name = field("category").value.trim();
         if (name !== original && next.categories.includes(name))
           throw Error("That category already exists.");
