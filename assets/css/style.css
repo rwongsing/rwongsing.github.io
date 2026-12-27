@@ -985,3 +985,19 @@ footer {
         align-items: center;
     }
 }
+
+.quest-item.expandable, .quest-checklist summary {
+    cursor: pointer;
+}
+
+.quest-checklist {
+    margin-top: 0.875rem;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.quest-checklist ul {
+    cursor: text;
+    list-style: none;
+    padding: 0;
+}

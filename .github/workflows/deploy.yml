@@ -40,7 +40,7 @@ jobs:
       - name: Prepare Final Website Artifact
         run: |
           mkdir deploy_artifact
-          rsync -a --exclude 'garden' --exclude 'deploy_artifact' --exclude '.git' --exclude '.github' ./ deploy_artifact/
+          rsync -a --exclude 'tracker' --exclude '/data/sidequests.json' --exclude 'garden' --exclude 'deploy_artifact' --exclude '.git' --exclude '.github' ./ deploy_artifact/
           mkdir -p deploy_artifact/garden/public
           cp -r garden/public/* deploy_artifact/garden/public/
 

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Side Quests · Tracker</title>
+    <link rel="stylesheet" href="/editor.css" />
+    <script type="module" src="/editor.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Side Quests</h1>
+        <a href="/preview#sidequests" target="_blank" rel="noopener"
+          >View public page ↗</a
+        >
+      </header>
+      <p id="notice" role="status">Sign in to load your quests.</p>
+      <div id="board"></div>
+    </main>
+    <dialog>
+      <form id="edit">
+        <header>
+          <h2 id="heading"></h2>
+          <button type="button" id="cancel">Cancel</button>
+        </header>
+        <section id="fields"></section>
+        <footer>
+          <p role="alert" id="error"></p>
+          <button class="primary">Save</button>
+        </footer>
+      </form>
+    </dialog>
+    <template id="quest">
+      <label>Quest<input name="title" required /></label>
+      <label
+        >Description<textarea name="description" rows="3"></textarea>
+      </label>
+      <label class="check"
+        ><input name="private" type="checkbox" />Private · hide from
+        portfolio</label
+      >
+      <div class="pair">
+        <label
+          >Status<select name="status">
+            <option>Inspired</option>
+            <option>Active</option>
+            <option>Ongoing</option>
+            <option>Realized</option>
+          </select></label
+        >
+        <label>Category<select name="category" required></select></label>
+      </div>
+      <label
+        >Progress<select name="mode">
+          <option value="none">No count</option>
+          <option value="manual">Manual count</option>
+          <option value="auto">Count checked items</option>
+        </select></label
+      >
+      <label id="caption"
+        >Progress label<input name="caption" placeholder="Completed"
+      /></label>
+      <div class="pair" id="counts">
+        <label
+          >Completed<input
+            name="completed"
+            type="number"
+            inputmode="numeric"
+            min="0"
+        /></label>
+        <label
+          >Total<input name="total" type="number" inputmode="numeric" min="1"
+        /></label>
+      </div>
+      <h3>Checklist</h3>
+      <div id="items"></div>
+      <textarea
+        id="batch"
+        rows="2"
+        placeholder="Add one or paste several, one per line"
+        aria-label="New checklist items"
+      ></textarea>
+      <button type="button" id="add">Add items</button>
+      <label
+        >Visited destinations<textarea
+          name="visited"
+          placeholder="One per line"
+        ></textarea>
+      </label>
+      <h3>Related quests</h3>
+      <div id="links"></div>
+    </template>
+    <template id="profile">
+      <label>Service<input name="name" required /></label>
+      <label>Username<input name="handle" required /></label>
+      <label
+        >Profile URL<input name="url" type="url" pattern="https?://.+" required
+      /></label>
+    </template>
+    <template id="category"
+      ><label>Category name<input name="category" required /></label
+    ></template>
+  </body>
+</html>

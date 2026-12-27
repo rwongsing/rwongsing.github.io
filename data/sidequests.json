@@ -1,63 +1,84 @@
-[
-    {
-        "title": "Complete all mainline Pokémon games",
-        "description": "Finish the main story in each released version, including remakes and the Legends games.",
-        "status": "Active",
-        "category": "Hobbies",
-        "progress": {
-            "completed": 14,
-            "total": 37
-        }
-    },
-    {
-        "title": "Climb a V7 boulder",
-        "description": "Climbed a V7 at Pacific Pipe on 9/20/2026",
-        "status": "Realized",
-        "category": "Hobbies",
-        "relatedQuest": {
+{
+    "quests": [
+        {
+            "title": "Complete all mainline Pokémon games",
+            "description": "Finish the main story in each released version, including remakes and the Legends games.",
+            "status": "Active",
+            "category": "Hobbies",
+            "progress": {
+                "completed": 14,
+                "total": 37,
+                "label": "Games completed"
+            },
+            "id": "pokemon"
+        },
+        {
+            "title": "Climb a V7 boulder",
+            "description": "Climbed a V7 at Pacific Pipe on 9/20/2026",
+            "status": "Realized",
+            "category": "Hobbies",
+            "id": "climb-v7",
+            "links": [
+                "climb-v8"
+            ]
+        },
+        {
             "id": "climb-v8",
-            "label": "Climb a V8 boulder"
+            "title": "Climb a V8 boulder",
+            "description": "Build on my V7 and send a V8.",
+            "status": "Active",
+            "category": "Hobbies"
+        },
+        {
+            "title": "Build my Digital Garden",
+            "description": "Continously add notes, journal thoughts, and track my life.",
+            "status": "Ongoing",
+            "category": "Hobbies",
+            "id": "garden"
+        },
+        {
+            "title": "Learn a new language",
+            "description": "Pick a language and work toward holding a short conversation.",
+            "status": "Inspired",
+            "category": "Hobbies",
+            "id": "language"
+        },
+        {
+            "title": "Run a Half Marathon",
+            "description": "Currently not in any shape to run.",
+            "status": "Inspired",
+            "category": "Experiences",
+            "id": "half-marathon"
+        },
+        {
+            "title": "Explore Europe",
+            "description": "Would love to learn languages and experience different cultures.",
+            "status": "Inspired",
+            "category": "Experiences",
+            "id": "europe"
+        },
+        {
+            "title": "Explore Asia",
+            "description": "Keep exploring new places across Asia.",
+            "status": "Ongoing",
+            "category": "Experiences",
+            "visited": [
+                "Hong Kong",
+                "Taiwan"
+            ],
+            "id": "asia"
         }
-    },
-    {
-        "id": "climb-v8",
-        "title": "Climb a V8 boulder",
-        "description": "Build on my V7 and send a V8.",
-        "status": "Active",
-        "category": "Hobbies"
-    },
-    {
-        "title": "Build my Digital Garden",
-        "description": "Continously add notes, journal thoughts, and track my life.",
-        "status": "Ongoing",
-        "category": "Hobbies"
-    },
-    {
-        "title": "Learn a new language",
-        "description": "Pick a language and work toward holding a short conversation.",
-        "status": "Inspired",
-        "category": "Hobbies"
-    },
-    {
-        "title": "Run a Half Marathon",
-        "description": "Currently not in any shape to run.",
-        "status": "Inspired",
-        "category": "Experiences"
-    },
-    {
-        "title": "Explore Europe",
-        "description": "Would love to learn languages and experience different cultures.",
-        "status": "Inspired",
-        "category": "Experiences"
-    },
-    {
-        "title": "Explore Asia",
-        "description": "Keep exploring new places across Asia.",
-        "status": "Ongoing",
-        "category": "Experiences",
-        "visited": [
-            "Hong Kong",
-            "Taiwan"
-        ]
-    }
-]
+    ],
+    "profiles": [
+        {
+            "name": "Duolingo",
+            "handle": "@rwongsing",
+            "url": "https://www.duolingo.com/profile/rwongsing"
+        },
+        {
+            "name": "KAYA",
+            "handle": "@rwongsing",
+            "url": "https://app.kayaclimb.com/share/profile?id=239577"
+        }
+    ]
+}

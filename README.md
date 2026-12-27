@@ -53,16 +53,16 @@ Example for `movies.json`:
 }
 ```
 
-### 4. ⚔️ Side Quests
-Open `data/sidequests.json` and track your goals. 
-Supported statuses: `"Not Started"`, `"In Progress"`, `"Done"` (matching is case-insensitive).
-```json
-{
-  "title": "Learn French",
-  "description": "Play Duolingo every day for a year.",
-  "status": "In Progress"
-}
-```
+### 4. Side Quests
+
+Sign in as `owner` at [the tracker](https://rwongsing-sidequests.vercel.app/). Use **View public page** for a preview. The [portfolio](https://robertwongsing.dev/#sidequests) loads public data from the tracker on each visit.
+
+- **+ Category** creates a category. Tap a category to rename it.
+- **+ Quest** publishes on save by default. Check **Private** before saving to hide the quest and incoming links.
+- Tap a quest to edit it. Keep a manual count while building a checklist. Paste one item per line, add the items, then check completed ones. Switch to automatic counting once the list is complete.
+- Activity profiles are public. Select related quests in a quest editor to create outgoing links.
+
+The Vercel project uses Neon Postgres via `DATABASE_URL`. The API initializes the board once from `data/sidequests.json`. Store private content only in the editor. Rotate the login by setting `TRACKER_PASSWORD` in the Vercel production environment and redeploying. Run `sh tracker/deploy.sh` from the repository root with the Vercel CLI signed in to update the tracker code and preview.
 
 ### 5. 📝 Writing (Blog & Recipes)
 1. Create a newly named markdown file in the `posts/` folder (e.g. `making-bread.md`).
