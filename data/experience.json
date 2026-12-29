@@ -1,10 +1,26 @@
 [
     {
         "company": "C3 AI",
-        "title": "Software Engineer II",
-        "start_date": "2024",
+        "title": "Senior Software Engineer",
+        "start_date": "2026",
         "end_date": "Present",
         "url": "https://c3.ai/",
+        "description": "Build agentic workflows from reusable components so teams can swap models, add tools, and test individual steps independently.",
+        "tools": [
+            "Python",
+            "TypeScript",
+            "React",
+            "SQL",
+            "LiteLLM",
+            "Laminar"
+        ]
+    },
+    {
+        "company": "Cathexis",
+        "title": "Software Engineer II",
+        "start_date": "2024",
+        "end_date": "NOV 2026",
+        "url": "https://cathexisfederal.com/",
         "description": "Developed and maintained scalable front-end architecture. Focused on performance and un-frameworking legacy systems.",
         "tools": [
             "Python",
