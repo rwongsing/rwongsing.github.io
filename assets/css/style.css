@@ -698,6 +698,12 @@ main:has(#quests-container) {
     margin-top: 0.375rem;
 }
 
+.quest-year {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
 .quest-item details p, .quest-items {
     color: var(--text-muted);
     font-size: 0.9rem;

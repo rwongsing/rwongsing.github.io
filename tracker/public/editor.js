@@ -25,6 +25,10 @@ function section(title, kind) {
   $("#board").append(box);
   return box;
 }
+function questName(q) {
+  return q.year ? q.title + " · " + q.year : q.title;
+}
+
 function render() {
   $("#board").replaceChildren();
   const quests = section("My quests", "Quest");
@@ -39,7 +43,7 @@ function render() {
     title.textContent = category;
     quests.append(title);
     for (const q of group) {
-      const row = button(q.title, () => edit("Quest", q), "row");
+      const row = button(questName(q), () => edit("Quest", q), "row");
       const info = document.createElement("small");
       info.textContent = [q.private ? "Private" : "", q.status]
         .filter(Boolean)
@@ -67,7 +71,7 @@ function render() {
       );
       shortcut.setAttribute(
         "aria-label",
-        "Checklist for " + q.title + ", " + shortcut.textContent,
+        "Checklist for " + questName(q) + ", " + shortcut.textContent,
       );
       questRow.append(row, shortcut);
       quests.append(questRow);
@@ -169,6 +173,7 @@ function setupQuest(q) {
   for (const category of board.categories)
     field("category").add(new Option(category, category));
   field("category").value = q.category ?? board.categories[0];
+  field("year").value = q.year ?? "";
   field("date").value = q.date ?? "";
   field("title").value = q.title ?? "";
   field("description").value = q.description ?? "";
@@ -191,7 +196,7 @@ function setupQuest(q) {
     check.type = "checkbox";
     check.value = other.id;
     check.checked = q.links?.includes(other.id) ?? false;
-    label.append(check, other.title + (other.private ? " (private)" : ""));
+    label.append(check, questName(other) + (other.private ? " (private)" : ""));
     $("#links").append(label);
   }
 }
@@ -203,6 +208,7 @@ function readQuest(q) {
     throw Error("Add an item to count progress automatically.");
   return {
     id: q.id ?? crypto.randomUUID(),
+    year: field("year").valueAsNumber || undefined,
     date: field("date").value || undefined,
     title: field("title").value.trim(),
     description: field("description").value.trim(),
@@ -225,7 +231,21 @@ function readQuest(q) {
     ),
   };
 }
-function edit(kind, original) {
+function nextYearDraft(quest) {
+  return {
+    title: quest.title,
+    category: quest.category,
+    description: quest.description,
+    year: quest.year + 1,
+    status: "Inspired",
+    private: true,
+    items: quest.items?.map(({ name }) => ({ name, done: false })),
+    automatic: quest.automatic,
+    progress: quest.progress && { ...quest.progress, completed: 0 },
+  };
+}
+
+function edit(kind, original, draft) {
   $("#error").textContent = "";
   $("#heading").textContent =
     (original ? "Edit " : "New ") + kind.toLowerCase();
@@ -233,7 +253,7 @@ function edit(kind, original) {
     $("#" + kind.toLowerCase()).content.cloneNode(true),
   );
   if (kind === "Checklist") {
-    $("#heading").textContent = original.title;
+    $("#heading").textContent = questName(original);
     for (const item of original.items) addItem(item, true);
     const count = $("#quick-count");
     const refresh = () => {
@@ -243,7 +263,28 @@ function edit(kind, original) {
     $("#items").onchange = refresh;
     refresh();
   }
-  if (kind === "Quest") setupQuest(original ?? {});
+  if (kind === "Quest") {
+    setupQuest(original ?? draft ?? {});
+    if (original?.year && original.year < 9999) {
+      const readSaved = readQuest(original);
+      const start = $("#next-year");
+      start.hidden = false;
+      start.textContent = "Start " + (original.year + 1) + " as a private draft";
+      start.onclick = () => {
+        const copy = nextYearDraft(original);
+        if (form.querySelector(":invalid") || $("#batch").value.trim() ||
+            JSON.stringify(readQuest(original)) !== JSON.stringify(readSaved)) {
+          $("#error").textContent = "Save your changes before starting another year.";
+          return;
+        }
+        if (board.quests.some(q => q.year === copy.year && q.title === copy.title)) {
+          $("#error").textContent = "This quest already exists for " + copy.year + ".";
+          return;
+        }
+        edit("Quest", undefined, copy);
+      };
+    }
+  }
   if (kind === "Category") field("category").value = original ?? "";
   if (kind === "Profile" && original)
     for (const key of ["name", "handle", "url"])
@@ -256,7 +297,7 @@ function edit(kind, original) {
     remove.onclick = () => {
       if (
         !confirm(
-          `Permanently delete “${original.title}” and its checklist? Links to this quest will also be removed.`,
+          `Permanently delete “${questName(original)}” and its checklist? Links to this quest will also be removed.`,
         )
       )
         return;

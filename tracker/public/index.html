@@ -55,7 +55,11 @@
         >
         <label>Category<select name="category" required></select></label>
       </div>
-      <label>Quest date<input type="date" name="date" /></label>
+      <div class="pair">
+        <label>Quest date<input type="date" name="date" /></label>
+        <label>Year (optional)<input type="number" name="year" inputmode="numeric" min="1000" max="9999" /></label>
+      </div>
+      <button type="button" id="next-year" hidden>Start next year</button>
       <label
         >Progress<select name="mode">
           <option value="none">No count</option>

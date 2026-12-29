@@ -68,6 +68,7 @@ function validate(data) {
       !/^[a-z0-9-]+$/.test(q.id) ||
       !nonempty(q.title) ||
       !validDate(q.date) ||
+      (q.year !== undefined && (!Number.isInteger(q.year) || q.year < 1000 || q.year > 9999)) ||
       !data.categories.includes(q.category) ||
       !["Inspired", "Active", "Ongoing", "Realized"].includes(q.status) ||
       !strings(q.links ?? []) ||

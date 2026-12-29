@@ -306,7 +306,7 @@ async function renderSideQuests(hash) {
     if (!board) return contentDiv.innerHTML = '<h1>Side Quests</h1><p>Failed to load data.</p>';
 
     const data = board.quests;
-    const titles = new Map(data.map(q => [q.id, q.title]));
+    const titles = new Map(data.map(q => [q.id, q.year ? `${q.title} · ${q.year}` : q.title]));
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
@@ -428,6 +428,7 @@ async function renderSideQuests(hash) {
                         <span class="quest-title">${escape(q.title)}</span>
                         <span class="quest-meta">
                             <span class="status-badge ${status}">${status === 'status-realized' ? '✓ ' : ''}${escape(q.status)}</span>
+                            ${q.year ? `<span class="quest-year">${escape(q.year)}</span>` : ''}
                             ${renderDate(q.date)}
                         </span>
                         ${progressSummary(q)}
